@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OpenCog Glycemic Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── DESIGN TOKENS ─────────────────────────────────────────── */
+    :root {
+      --bg:          #0B0F1A;
+      --surface:     #111827;
+      --surface2:    #1A2235;
+      --border:      #1E2D45;
+      --accent:      #00C2FF;
+      --accent-soft: rgba(0, 194, 255, 0.08);
+      --green:       #00E5A0;
+      --yellow:      #FFB800;
+      --red:         #FF4D6A;
+      --text:        #E8EDF5;
+      --text-muted:  #6B7A99;
+      --font-ui:     'Space Grotesk', sans-serif;
+      --font-mono:   'JetBrains Mono', monospace;
+    }
+
+    /* ── RESET ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── HEADER ────────────────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+    }
+    .logo-badge {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    /* ── MAIN GRID ─────────────────────────────────────────────── */
+    main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      grid-template-rows: auto auto;
+      gap: 1.5rem;
+      padding: 1.5rem 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── PANELS ────────────────────────────────────────────────── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+    }
+    .panel-title {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .panel-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── INPUT PANEL (left column, spans 2 rows) ───────────────── */
+    .panel-input {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+
+    /* ── GLUCOSE READINGS ──────────────────────────────────────── */
+    .readings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .reading-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .reading-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      width: 90px;
+      flex-shrink: 0;
+    }
+    .reading-label span {
+      display: block;
+      font-size: 0.65rem;
+      color: #3A4A6A;
+    }
+    input[type="number"], select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      padding: 0.5rem 0.75rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .unit-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.25rem 0;
+    }
+
+    /* ── EXTRA INPUTS ──────────────────────────────────────────── */
+    .extra-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .input-group label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    select option { background: var(--surface2); }
+
+    /* ── RUN BUTTON ────────────────────────────────────────────── */
+    .btn-run {
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 0.85rem;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-run:hover { opacity: 0.88; }
+    .btn-run:active { transform: scale(0.98); }
+
+    /* CSV upload */
+    .csv-upload {
+      margin-top: 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .csv-upload:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── ATOMSPACE PANEL (top right) ───────────────────────────── */
+    .panel-atomspace {
+      grid-column: 2;
+      grid-row: 1;
+      min-height: 280px;
+    }
+    .atomspace-display {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      min-height: 200px;
+      line-height: 1.9;
+      overflow-y: auto;
+    }
+    .atom { color: var(--accent); }
+    .atom-value { color: var(--green); }
+    .atom-muted { color: #3A4A6A; }
+    .placeholder-text {
+      color: #3A4A6A;
+      font-style: italic;
+    }
+
+    /* ── PLN + OUTPUT PANEL (bottom right) ─────────────────────── */
+    .panel-output {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .output-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    /* PLN reasoning log */
+    .pln-log {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      min-height: 180px;
+      line-height: 2;
+      overflow-y: auto;
+    }
+    .pln-rule { color: var(--yellow); }
+    .pln-result { color: var(--green); }
+
+    /* Risk + recommendation */
+    .result-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .risk-display {
+      text-align: center;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .risk-label {
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.4rem;
+    }
+    .risk-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .recommendation {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      padding: 0.75rem;
+      background: var(--surface);
+      border-radius: 6px;
+      border-left: 3px solid var(--border);
+    }
+
+    /* ── FOOTER ────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.72rem;
+      color: #3A4A6A;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+    }
+
+    /* ── ANIMATIONS ────────────────────────────────────────────── */
+    @keyframes glowGreen {
+      0%   { box-shadow: 0 0 0px var(--green); }
+      50%  { box-shadow: 0 0 18px var(--green); }
+      100% { box-shadow: 0 0 6px var(--green); }
+    }
+    @keyframes glowYellow {
+      0%   { box-shadow: 0 0 0px var(--yellow); }
+      50%  { box-shadow: 0 0 18px var(--yellow); }
+      100% { box-shadow: 0 0 6px var(--yellow); }
+    }
+    @keyframes glowRed {
+      0%   { box-shadow: 0 0 0px var(--red); }
+      50%  { box-shadow: 0 0 18px var(--red); }
+      100% { box-shadow: 0 0 6px var(--red); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes atomAppear {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .atom-line {
+      animation: atomAppear 0.3s ease forwards;
+      opacity: 0;
+    }
+    .result-animate {
+      animation: fadeInUp 0.4s ease forwards;
+    }
+    .glow-green  { animation: glowGreen  0.8s ease forwards; }
+    .glow-yellow { animation: glowYellow 0.8s ease forwards; }
+    .glow-red    { animation: glowRed    0.8s ease forwards; }
+
+    /* ── PRINT BUTTON ───────────────────────────────────────────── */
+    .btn-print {
+      width: 100%;
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.65rem;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: background 0.2s;
+    }
+    .btn-print:hover { background: var(--accent-soft); }
+
+    /* ── REPORT HEADER (visible in print) ──────────────────────── */
+    .report-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      line-height: 1.8;
+    }
+
+    /* ── CITATION ───────────────────────────────────────────────── */
+    .citation-box {
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: #3A4A6A;
+      line-height: 1.7;
+    }
+
+    @media print {
+      header, .panel-input, .csv-upload, #csvStatus,
+      .btn-run, .btn-print { display: none !important; }
+      main { grid-template-columns: 1fr !important; }
+      .panel-atomspace, .panel-output { grid-column: 1 !important; }
+      body { background: white !important; color: black !important; }
+      .panel { border: 1px solid #ccc !important; background: white !important; }
+      .atomspace-display, .pln-log, .result-box { background: #f9f9f9 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <span class="logo-badge">OpenCog PLN</span>
+    <h1>Glycemic Intelligence System</h1>
+    <p>Hypoglycemia Risk Prediction · Insulin Dose Advisor</p>
+  </header>
+
+  <!-- MAIN GRID -->
+  <main>
+
+    <!-- ── PANEL 1: PATIENT INPUT ── -->
+    <section class="panel panel-input">
+      <div class="panel-title">Patient Data Input</div>
+
+      <!-- Glucose Readings -->
+      <!-- Patient Name -->
+      <div class="input-group" style="margin-bottom:1.25rem;">
+        <label>Patient Name</label>
+        <input type="text" id="patientName" placeholder="e.g. Ahmed Ben Ali" style="width:100%;font-family:var(--font-ui);"/>
+      </div>
+
+      <div class="readings-grid">
+        <div class="reading-row">
+          <div class="reading-label">Reading 1 <span>t − 120 min</span></div>
+          <input type="number" id="g1" placeholder="e.g. 110" min="20" max="400"/>
+          <span class="unit-label">mg/dL</span>
+        </div>
+        <div class="reading-row">
+          <div class="reading-label">Reading 2 <span>t − 90 min</span></div>
+          <input type="number" id="g2" placeholder="e.g. 95" min="20" max="400"/>
+          <span class="unit-label">mg/dL</span>
+        </div>
+        <div class="reading-row">
+          <div class="reading-label">Reading 3 <span>t − 60 min</span></div>
+          <input type="number" id="g3" placeholder="e.g. 78" min="20" max="400"/>
+          <span class="unit-label">mg/dL</span>
+        </div>
+        <div class="reading-row">
+          <div class="reading-label">Reading 4 <span>t − 30 min</span></div>
+          <input type="number" id="g4" placeholder="e.g. 65" min="20" max="400"/>
+          <span class="unit-label">mg/dL</span>
+        </div>
+        <div class="reading-row">
+          <div class="reading-label">Reading 5 <span>now</span></div>
+          <input type="number" id="g5" placeholder="e.g. 58" min="20" max="400"/>
+          <span class="unit-label">mg/dL</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Extra inputs -->
+      <div class="extra-inputs">
+        <div class="input-group">
+          <label>Time of Day</label>
+          <select id="timeOfDay">
+            <option value="">— Select —</option>
+            <option value="night">Night (00:00 – 06:00)</option>
+            <option value="morning">Morning (06:00 – 12:00)</option>
+            <option value="afternoon">Afternoon (12:00 – 18:00)</option>
+            <option value="evening">Evening (18:00 – 00:00)</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Last Insulin Dose</label>
+          <div class="reading-row" style="margin:0">
+            <input type="number" id="insulinDose" placeholder="e.g. 6" min="0" max="40" step="0.5"/>
+            <span class="unit-label">Units</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run Button -->
+      <button class="btn-run" onclick="runAnalysis()">
+        ▶ Run PLN Inference
+      </button>
+
+      <!-- CSV Upload -->
+      <div class="csv-upload" onclick="document.getElementById('csvFile').click()">
+        ↑ Import CGM data from CSV
+        <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCSV(event)"/>
+      </div>
+      <div id="csvStatus" style="
+        margin-top:0.6rem;
+        font-family:var(--font-mono);
+        font-size:0.72rem;
+        color:var(--text-muted);
+        min-height:1.2rem;
+        text-align:center;
+      "></div>
+    </section>
+
+    <!-- ── PANEL 2: ATOMSPACE VISUALIZER ── -->
+    <section class="panel panel-atomspace">
+      <div class="panel-title">AtomSpace — Knowledge Representation</div>
+      <div class="atomspace-display" id="atomspaceDisplay">
+        <span class="placeholder-text">
+          // Atoms will appear here after inference runs...<br/>
+          // AtomSpace stores patient data as typed hypergraph nodes
+        </span>
+      </div>
+    </section>
+
+    <!-- ── PANEL 3: PLN REASONING + OUTPUT ── -->
+    <section class="panel panel-output">
+      <div class="panel-title">PLN Reasoning &amp; Clinical Output</div>
+      <div class="output-grid">
+
+        <!-- PLN Log -->
+        <div>
+          <div style="font-size:0.65rem;color:var(--text-muted);font-family:var(--font-mono);margin-bottom:0.5rem;">INFERENCE CHAIN</div>
+          <div class="pln-log" id="plnLog">
+            <span class="placeholder-text">// PLN rules will fire here...<br/>// Each rule shows strength &amp; confidence</span>
+          </div>
+        </div>
+
+        <!-- Result Box -->
+        <div class="result-box">
+          <div class="report-meta" id="reportMeta" style="display:none"></div>
+          <div class="risk-display" id="riskDisplay">
+            <div class="risk-label">Hypoglycemia Risk</div>
+            <div class="risk-value" id="riskValue">—</div>
+          </div>
+          <div class="recommendation" id="recommendation">
+            Run inference to see the insulin dose recommendation.
+          </div>
+          <div class="citation-box" id="citationBox" style="display:none">
+            📚 Mirshekarian et al. — IEEE J. Biomed. Health Inform. (glucose trend & LSTM prediction)<br/>
+            📚 Brown et al. — N. Engl. J. Med. (closed-loop insulin control thresholds)
+          </div>
+          <button class="btn-print" id="printBtn" style="display:none" onclick="window.print()">
+            🖨 Export Report as PDF
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    OpenCog PLN · Glycemic Intelligence Demo · Based on Mirshekarian et al. &amp; Brown et al.
+  </footer>
+
+  <script>
+
+    // ═══════════════════════════════════════════════════════════════
+    // ATOMSPACE — stores all atoms as a hypergraph
+    // Each atom has: type, name, strength, confidence
+    // This simulates OpenCog's AtomSpace in JavaScript
+    // ═══════════════════════════════════════════════════════════════
+    const AtomSpace = {
+      atoms: [],
+
+      // Add a new atom to the space
+      addAtom(type, name, strength, confidence) {
+        const atom = { type, name, strength, confidence };
+        this.atoms.push(atom);
+        return atom;
+      },
+
+      // Clear all atoms (reset before each inference)
+      clear() { this.atoms = []; }
+    };
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // RULE 1 — Current Glucose Level Assessment
+    // Source: Brown et al. (NEJM) thresholds: 54, 70, 180 mg/dL
+    // ═══════════════════════════════════════════════════════════════
+    function rule1_glucoseLevel(glucose) {
+      let strength, confidence, label;
+
+      if (glucose < 54) {
+        // Severe hypoglycemia — very high risk, very confident
+        strength = 0.95; confidence = 0.90; label = "SevereHypoglycemiaRisk";
+      } else if (glucose < 70) {
+        // Hypoglycemia — high risk
+        strength = 0.80; confidence = 0.85; label = "HypoglycemiaRisk";
+      } else if (glucose <= 180) {
+        // Normal range — low risk
+        strength = 0.10; confidence = 0.90; label = "NormalRange";
+      } else {
+        // Hyperglycemia — moderate risk (could crash after insulin spike)
+        strength = 0.85; confidence = 0.80; label = "HyperglycemiaRisk";
+      }
+
+      // Store in AtomSpace
+      AtomSpace.addAtom("EvaluationLink", label, strength, confidence);
+      return { label, strength, confidence };
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // RULE 2 — Trend Detection (Rate of Change)
+    // Source: Mirshekarian et al. — rate of change is key predictor
+    // We use all 5 readings to calculate a consistent trend
+    // ═══════════════════════════════════════════════════════════════
+    function rule2_trend(readings) {
+      // Calculate rate between each consecutive pair (mg/dL per 30min)
+      const rates = [];
+      for (let i = 1; i < readings.length; i++) {
+        rates.push(readings[i] - readings[i - 1]);
+      }
+
+      // Average rate over the full 2-hour window
+      const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+
+      // Use per-30min rate (matches our reading interval)
+      // per-minute rate was too strict for 30min CGM intervals
+      const ratePerMin = avgRate / 30;
+
+      let strength, confidence, label;
+
+      if (avgRate < -15) {
+        // Rapid fall — drop more than 15 mg/dL per 30min — very dangerous
+        strength = 0.90; confidence = 0.85; label = "RapidFall";
+      } else if (avgRate < -7) {
+        // Moderate fall — drop 7-15 mg/dL per 30min
+        strength = 0.70; confidence = 0.80; label = "ModerateFall";
+      } else if (avgRate <= 7) {
+        // Stable — within ±7 mg/dL per 30min
+        strength = 0.10; confidence = 0.90; label = "Stable";
+      } else {
+        // Rising — increase more than 7 mg/dL per 30min
+        strength = 0.20; confidence = 0.80; label = "Rising";
+      }
+
+      // If ALL readings show consistent fall → boost confidence
+      const allFalling = rates.every(r => r < 0);
+      if (allFalling && strength > 0.5) {
+        confidence = Math.min(confidence + 0.08, 1.0);
+      }
+
+      AtomSpace.addAtom("EvaluationLink", label, strength, confidence);
+      return { label, strength, confidence, ratePerMin: ratePerMin.toFixed(2) };
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // RULE 3 — Time of Day Risk Adjustment
+    // Source: Brown et al. — nocturnal hypoglycemia most dangerous
+    // ═══════════════════════════════════════════════════════════════
+    function rule3_timeOfDay(timeOfDay) {
+      let strength, confidence, label;
+
+      switch(timeOfDay) {
+        case "night":
+          // Patient asleep — cannot react — highest risk
+          strength = 0.90; confidence = 0.85; label = "NocturnalRisk";
+          break;
+        case "morning":
+          // Dawn phenomenon — glucose can drop after overnight insulin
+          strength = 0.60; confidence = 0.80; label = "MorningRisk";
+          break;
+        case "evening":
+          // Approaching night — moderate risk
+          strength = 0.50; confidence = 0.75; label = "EveningRisk";
+          break;
+        case "afternoon":
+        default:
+          // Patient awake and active — lowest risk
+          strength = 0.40; confidence = 0.75; label = "AfternoonRisk";
+          break;
+      }
+
+      AtomSpace.addAtom("EvaluationLink", label, strength, confidence);
+      return { label, strength, confidence };
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // RULE 4 — Insulin On Board Assessment
+    // Source: Brown et al. — IOB is critical in closed-loop control
+    // Thresholds: >8U high, 4-8U moderate, ≤4U low
+    // ═══════════════════════════════════════════════════════════════
+    function rule4_insulinOnBoard(dose) {
+      let strength, confidence, label;
+
+      if (dose > 8) {
+        // Too much insulin still active — high risk of further drop
+        strength = 0.90; confidence = 0.85; label = "HighInsulinOnBoard";
+      } else if (dose > 4) {
+        // Moderate insulin still active
+        strength = 0.60; confidence = 0.80; label = "ModerateInsulinOnBoard";
+      } else {
+        // Little insulin remaining — lower contribution to risk
+        strength = 0.25; confidence = 0.85; label = "LowInsulinOnBoard";
+      }
+
+      AtomSpace.addAtom("EvaluationLink", label, strength, confidence);
+      return { label, strength, confidence };
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // PLN CHAINER — Weighted combination of all 4 rules
+    // Weights based on article importance:
+    //   Rule1 (glucose)  → 40%
+    //   Rule2 (trend)    → 30%
+    //   Rule3 (time)     → 15%
+    //   Rule4 (insulin)  → 15%
+    // Final score uses strength × confidence per rule
+    // ═══════════════════════════════════════════════════════════════
+    function plnChain(r1, r2, r3, r4) {
+      const w1 = 0.40, w2 = 0.30, w3 = 0.15, w4 = 0.15;
+
+      // Each rule contributes: strength × confidence × weight
+      const score =
+        (r1.strength * r1.confidence * w1) +
+        (r2.strength * r2.confidence * w2) +
+        (r3.strength * r3.confidence * w3) +
+        (r4.strength * r4.confidence * w4);
+
+      // Normalize to 0–1 range (max possible = 1×1×1 = 1)
+      let riskLevel, riskColor;
+      if (score < 0.35) {
+        riskLevel = "LOW"; riskColor = "var(--green)";
+      } else if (score < 0.65) {
+        riskLevel = "MODERATE"; riskColor = "var(--yellow)";
+      } else {
+        riskLevel = "HIGH"; riskColor = "var(--red)";
+      }
+
+      // Store final inference atom in AtomSpace
+      AtomSpace.addAtom("InferenceLink", "FinalHypoglycemiaRisk", score, 0.88);
+
+      return { score: score.toFixed(3), riskLevel, riskColor };
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // RECOMMENDATION ENGINE
+    // Based on final risk level + individual rule results
+    // ═══════════════════════════════════════════════════════════════
+    function getRecommendation(riskLevel, r1, r2, r4) {
+      if (riskLevel === "HIGH") {
+        return "⚠️ HIGH RISK DETECTED — Do NOT administer next insulin dose. Alert the patient or caregiver immediately. Consider fast-acting carbohydrates (15–20g glucose). Monitor every 15 minutes.";
+      } else if (riskLevel === "MODERATE") {
+        return "🟡 MODERATE RISK — Reduce next insulin dose by 20%. Schedule glucose check in 30 minutes. Patient should avoid physical activity and have carbohydrates available.";
+      } else {
+        return "✅ LOW RISK — Glucose levels within acceptable range. Maintain current insulin regimen. Continue standard CGM monitoring schedule.";
+      }
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // DISPLAY FUNCTIONS — render atoms and PLN log in the UI
+    // ═══════════════════════════════════════════════════════════════
+    function displayAtomSpace() {
+      const el = document.getElementById("atomspaceDisplay");
+      el.innerHTML = "";
+
+      // Animate atoms appearing one by one with delay
+      AtomSpace.atoms.forEach((atom, i) => {
+        const delay = i * 120; // 120ms between each atom
+        setTimeout(() => {
+          const line = document.createElement("div");
+          line.className = "atom-line";
+          line.style.animationDelay = "0ms";
+          line.innerHTML =
+            `<span class="atom">${atom.type}</span> ` +
+            `<span class="atom-value">"${atom.name}"</span><br/>` +
+            `<span class="atom-muted">  strength: </span>` +
+            `<span class="atom-value">${atom.strength.toFixed(2)}</span>` +
+            `<span class="atom-muted">  confidence: </span>` +
+            `<span class="atom-value">${atom.confidence.toFixed(2)}</span><br/><br/>`;
+          el.appendChild(line);
+          el.scrollTop = el.scrollHeight;
+        }, delay);
+      });
+    }
+
+    function displayPLNLog(r1, r2, r3, r4, final) {
+      const el = document.getElementById("plnLog");
+      el.innerHTML = `
+<span class="pln-rule">── Rule 1 · Glucose Level ──────────</span>
+  Label      : ${r1.label}
+  Strength   : ${r1.strength.toFixed(2)}
+  Confidence : ${r1.confidence.toFixed(2)}
+  Contrib    : ${(r1.strength * r1.confidence * 0.40).toFixed(3)} (×40%)
+
+<span class="pln-rule">── Rule 2 · Trend Detection ─────────</span>
+  Label      : ${r2.label}
+  Rate       : ${r2.ratePerMin} mg/dL/min
+  Strength   : ${r2.strength.toFixed(2)}
+  Confidence : ${r2.confidence.toFixed(2)}
+  Contrib    : ${(r2.strength * r2.confidence * 0.30).toFixed(3)} (×30%)
+
+<span class="pln-rule">── Rule 3 · Time of Day ─────────────</span>
+  Label      : ${r3.label}
+  Strength   : ${r3.strength.toFixed(2)}
+  Confidence : ${r3.confidence.toFixed(2)}
+  Contrib    : ${(r3.strength * r3.confidence * 0.15).toFixed(3)} (×15%)
+
+<span class="pln-rule">── Rule 4 · Insulin On Board ────────</span>
+  Label      : ${r4.label}
+  Strength   : ${r4.strength.toFixed(2)}
+  Confidence : ${r4.confidence.toFixed(2)}
+  Contrib    : ${(r4.strength * r4.confidence * 0.15).toFixed(3)} (×15%)
+
+<span class="pln-rule">── Final PLN Inference ──────────────</span>
+<span class="pln-result">  Final Score : ${final.score}
+  Risk Level  : ${final.riskLevel}</span>
+      `;
+    }
+
+    function displayResult(final, recommendation) {
+      const riskEl    = document.getElementById("riskValue");
+      const recEl     = document.getElementById("recommendation");
+      const boxEl     = document.getElementById("riskDisplay");
+      const metaEl    = document.getElementById("reportMeta");
+      const citeEl    = document.getElementById("citationBox");
+      const printBtn  = document.getElementById("printBtn");
+
+      // Patient name + timestamp
+      const patientName = document.getElementById("patientName").value.trim() || "Unknown Patient";
+      const now = new Date();
+      const timestamp = now.toLocaleString("en-GB", {
+        day:"2-digit", month:"short", year:"numeric",
+        hour:"2-digit", minute:"2-digit"
+      });
+
+      // Show report meta
+      metaEl.style.display = "block";
+      metaEl.innerHTML =
+        `Patient : ${patientName}<br/>` +
+        `Date    : ${timestamp}<br/>` +
+        `System  : OpenCog PLN · Glycemic Intelligence v1.0`;
+
+      // Animate risk value
+      riskEl.textContent = final.riskLevel;
+      riskEl.style.color = final.riskColor;
+
+      // Glow animation on risk box
+      boxEl.style.borderColor = final.riskColor;
+      boxEl.classList.remove("glow-green","glow-yellow","glow-red");
+      void boxEl.offsetWidth; // force reflow to restart animation
+      if (final.riskLevel === "LOW")      boxEl.classList.add("glow-green");
+      if (final.riskLevel === "MODERATE") boxEl.classList.add("glow-yellow");
+      if (final.riskLevel === "HIGH")     boxEl.classList.add("glow-red");
+
+      // Recommendation with fade-in
+      recEl.className = "recommendation result-animate";
+      recEl.textContent = recommendation;
+      recEl.style.borderLeftColor = final.riskColor;
+
+      // Show citation and print button
+      citeEl.style.display  = "block";
+      printBtn.style.display = "block";
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // MAIN ENTRY POINT — called when doctor clicks "Run PLN Inference"
+    // ═══════════════════════════════════════════════════════════════
+    function runAnalysis() {
+      // 1. Read inputs
+      const readings = [
+        parseFloat(document.getElementById("g1").value),
+        parseFloat(document.getElementById("g2").value),
+        parseFloat(document.getElementById("g3").value),
+        parseFloat(document.getElementById("g4").value),
+        parseFloat(document.getElementById("g5").value),
+      ];
+      const timeOfDay   = document.getElementById("timeOfDay").value;
+      const insulinDose = parseFloat(document.getElementById("insulinDose").value);
+
+      // 2. Validate inputs
+      if (readings.some(isNaN) || !timeOfDay || isNaN(insulinDose)) {
+        alert("Please fill in all fields before running inference.");
+        return;
+      }
+
+      // Validate glucose range — must be between 20 and 600 mg/dL
+      const invalidGlucose = readings.find(r => r < 20 || r > 600);
+      if (invalidGlucose !== undefined) {
+        alert(`Invalid glucose value: ${invalidGlucose} mg/dL\nPlease enter values between 20 and 600 mg/dL.`);
+        return;
+      }
+
+      // Validate insulin dose — must be between 0 and 40 units
+      if (insulinDose < 0 || insulinDose > 40) {
+        alert(`Invalid insulin dose: ${insulinDose}U\nPlease enter a value between 0 and 40 units.`);
+        return;
+      }
+
+      // 3. Clear AtomSpace for fresh inference
+      AtomSpace.clear();
+
+      // 4. Store raw patient data atoms
+      readings.forEach((val, i) => {
+        AtomSpace.addAtom("ConceptNode", `Glucose_t${i+1}_${val}mgdL`, 1.0, 1.0);
+      });
+      AtomSpace.addAtom("ConceptNode", `TimeOfDay_${timeOfDay}`, 1.0, 1.0);
+      AtomSpace.addAtom("ConceptNode", `InsulinDose_${insulinDose}U`, 1.0, 1.0);
+
+      // 5. Fire all 4 PLN rules
+      const r1 = rule1_glucoseLevel(readings[4]);      // current = last reading
+      const r2 = rule2_trend(readings);
+      const r3 = rule3_timeOfDay(timeOfDay);
+      const r4 = rule4_insulinOnBoard(insulinDose);
+
+      // 6. Chain rules → final risk
+      const final = plnChain(r1, r2, r3, r4);
+
+      // 7. Get recommendation
+      const recommendation = getRecommendation(final.riskLevel, r1, r2, r4);
+
+      // 8. Update UI
+      displayAtomSpace();
+      displayPLNLog(r1, r2, r3, r4, final);
+      displayResult(final, recommendation);
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // CSV HANDLER — reads uploaded CGM file and fills the input form
+    // Expected format: 2 columns → timestamp (any), glucose (mg/dL)
+    // Takes the last 5 readings from the file automatically
+    // ═══════════════════════════════════════════════════════════════
+    function handleCSV(event) {
+      const file = event.target.files[0];
+      const status = document.getElementById("csvStatus");
+
+      if (!file) return;
+
+      status.style.color = "var(--accent)";
+      status.textContent = "⏳ Reading file...";
+
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        try {
+          const text = e.target.result;
+
+          // Split into lines and remove empty ones
+          const lines = text.trim().split("\n").filter(l => l.trim() !== "");
+
+          // Detect if first line is a header (contains letters)
+          const startIndex = isNaN(parseFloat(lines[0].split(",")[1])) ? 1 : 0;
+
+          // Extract glucose values from all data rows
+          const glucoseValues = [];
+          for (let i = startIndex; i < lines.length; i++) {
+            const cols = lines[i].split(",");
+            let val = parseFloat(cols[1]);
+            if (isNaN(val)) val = parseFloat(cols[0]);
+            if (!isNaN(val) && val > 20 && val < 600) {
+              glucoseValues.push(val);
+            }
+          }
+
+          // We need at least 5 readings
+          if (glucoseValues.length < 5) {
+            status.style.color = "var(--red)";
+            status.textContent = "✗ Need at least 5 glucose readings. Found: " + glucoseValues.length;
+            return;
+          }
+
+          // Take the LAST 5 readings (most recent)
+          const last5 = glucoseValues.slice(-5);
+
+          // Fill the input fields
+          const ids = ["g1", "g2", "g3", "g4", "g5"];
+          ids.forEach((id, i) => {
+            document.getElementById(id).value = last5[i];
+          });
+
+          // Success message
+          status.style.color = "var(--green)";
+          status.textContent = "✓ Loaded " + glucoseValues.length + " readings — last 5 filled automatically";
+
+        } catch (err) {
+          status.style.color = "var(--red)";
+          status.textContent = "✗ Error reading CSV — check file format";
+          console.error(err);
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+  </script>
+
+</body>
+</html>
