@@ -862,6 +862,18 @@
     // ═══════════════════════════════════════════════════════════════
     // MAIN ENTRY POINT — called when doctor clicks "Run PLN Inference"
     // ═══════════════════════════════════════════════════════════════
+    function resetResults() {
+      document.getElementById("riskValue").textContent = "—";
+      document.getElementById("riskValue").style.color = "";
+      document.getElementById("riskDisplay").style.borderColor = "";
+      document.getElementById("recommendation").textContent = "Run inference to see the insulin dose recommendation.";
+      document.getElementById("reportMeta").style.display = "none";
+      document.getElementById("citationBox").style.display = "none";
+      document.getElementById("printBtn").style.display = "none";
+      document.getElementById("plnLog").innerHTML = '<span class="placeholder-text">// PLN rules will fire here...</span>';
+      document.getElementById("atomspaceDisplay").innerHTML = '<span class="placeholder-text">// Atoms will appear here after inference runs...</span>';
+    }
+
     function runAnalysis() {
       // 1. Read inputs
       const readings = [
@@ -876,6 +888,7 @@
 
       // 2. Validate inputs
       if (readings.some(isNaN) || !timeOfDay || isNaN(insulinDose)) {
+        resetResults();
         alert("Please fill in all fields before running inference.");
         return;
       }
@@ -883,12 +896,14 @@
       // Validate glucose range — must be between 20 and 600 mg/dL
       const invalidGlucose = readings.find(r => r < 20 || r > 600);
       if (invalidGlucose !== undefined) {
+        resetResults();
         alert(`Invalid glucose value: ${invalidGlucose} mg/dL\nPlease enter values between 20 and 600 mg/dL.`);
         return;
       }
 
       // Validate insulin dose — must be between 0 and 40 units
       if (insulinDose < 0 || insulinDose > 40) {
+        resetResults();
         alert(`Invalid insulin dose: ${insulinDose}U\nPlease enter a value between 0 and 40 units.`);
         return;
       }
@@ -946,16 +961,19 @@
           const lines = text.trim().split("\n").filter(l => l.trim() !== "");
 
           // Detect if first line is a header (contains letters)
-          const startIndex = isNaN(parseFloat(lines[0].split(",")[1])) ? 1 : 0;
+          const startIndex = isNaN(parseFloat(lines[0].split(/[;,]/)[1])) ? 1 : 0;
 
           // Extract glucose values from all data rows
           const glucoseValues = [];
+          let ignored = 0;
           for (let i = startIndex; i < lines.length; i++) {
-            const cols = lines[i].split(",");
+            const cols = lines[i].split(/[;,]/);
             let val = parseFloat(cols[1]);
             if (isNaN(val)) val = parseFloat(cols[0]);
-            if (!isNaN(val) && val > 20 && val < 600) {
+            if (!isNaN(val) && val >= 20 && val <= 600) {
               glucoseValues.push(val);
+            } else if (!isNaN(val)) {
+              ignored++;
             }
           }
 
@@ -977,7 +995,7 @@
 
           // Success message
           status.style.color = "var(--green)";
-          status.textContent = "✓ Loaded " + glucoseValues.length + " readings — last 5 filled automatically";
+          status.textContent = "✓ Loaded " + glucoseValues.length + " readings — last 5 filled automatically" + (ignored ? " (" + ignored + " value(s) outside 20–600 mg/dL ignored)" : "");
 
         } catch (err) {
           status.style.color = "var(--red)";
