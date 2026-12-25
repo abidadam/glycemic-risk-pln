@@ -21,6 +21,8 @@ The demo takes a patient's situation as input and estimates the risk of hypoglyc
 | Time of day | 15 % |
 | Insulin dose | 15 % |
 
+A safety rule classifies any current glucose below 54 mg/dL as **HIGH**, whatever the score.
+
 Each rule produces a strength and a confidence value, kept within the [0, 1] range as in PLN truth values. The weighted combination is then mapped to a final risk class: **LOW**, **MODERATE** or **HIGH**.
 
 ## Files

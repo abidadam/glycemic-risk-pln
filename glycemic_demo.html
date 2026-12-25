@@ -249,6 +249,7 @@
 
     /* PLN reasoning log */
     .pln-log {
+      white-space: pre-wrap;
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -526,7 +527,7 @@
             Run inference to see the insulin dose recommendation.
           </div>
           <div class="citation-box" id="citationBox" style="display:none">
-            📚 Mirshekarian et al. — IEEE J. Biomed. Health Inform. (glucose trend & LSTM prediction)<br/>
+            📚 Mirshekarian et al. — IEEE EMBC 2017 (glucose trend & LSTM prediction)<br/>
             📚 Brown et al. — N. Engl. J. Med. (closed-loop insulin control thresholds)
           </div>
           <button class="btn-print" id="printBtn" style="display:none" onclick="window.print()">
@@ -567,7 +568,7 @@
 
     // ═══════════════════════════════════════════════════════════════
     // RULE 1 — Current Glucose Level Assessment
-    // Source: Brown et al. (NEJM) thresholds: 54, 70, 180 mg/dL
+    // Thresholds: 54 and 70 mg/dL (low glucose), 180 mg/dL (top of the target range)
     // ═══════════════════════════════════════════════════════════════
     function rule1_glucoseLevel(glucose) {
       let strength, confidence, label;
@@ -582,8 +583,8 @@
         // Normal range — low risk
         strength = 0.10; confidence = 0.90; label = "NormalRange";
       } else {
-        // Hyperglycemia — moderate risk (could crash after insulin spike)
-        strength = 0.85; confidence = 0.80; label = "HyperglycemiaRisk";
+        // Hyperglycemia: limited hypoglycemia risk (possible later drop after insulin)
+        strength = 0.30; confidence = 0.80; label = "HyperglycemiaRisk";
       }
 
       // Store in AtomSpace
@@ -696,7 +697,7 @@
 
     // ═══════════════════════════════════════════════════════════════
     // PLN CHAINER — Weighted combination of all 4 rules
-    // Weights based on article importance:
+    // Weights are design choices (not clinically validated):
     //   Rule1 (glucose)  → 40%
     //   Rule2 (trend)    → 30%
     //   Rule3 (time)     → 15%
@@ -715,7 +716,10 @@
 
       // Normalize to 0–1 range (max possible = 1×1×1 = 1)
       let riskLevel, riskColor;
-      if (score < 0.35) {
+      // Safety rule: glucose below 54 mg/dL is always HIGH
+      if (r1.label === "SevereHypoglycemiaRisk") {
+        riskLevel = "HIGH"; riskColor = "var(--red)";
+      } else if (score < 0.35) {
         riskLevel = "LOW"; riskColor = "var(--green)";
       } else if (score < 0.65) {
         riskLevel = "MODERATE"; riskColor = "var(--yellow)";
@@ -735,6 +739,9 @@
     // Based on final risk level + individual rule results
     // ═══════════════════════════════════════════════════════════════
     function getRecommendation(riskLevel, r1, r2, r4) {
+      if (r1.label === "HyperglycemiaRisk") {
+        return "⚠️ HIGH GLUCOSE (above 180 mg/dL): the hypoglycemia score does not assess this. Recheck glucose and follow the care plan given by a clinician.";
+      }
       if (riskLevel === "HIGH") {
         return "⚠️ HIGH RISK DETECTED — Do NOT administer next insulin dose. Alert the patient or caregiver immediately. Consider fast-acting carbohydrates (15–20g glucose). Monitor every 15 minutes.";
       } else if (riskLevel === "MODERATE") {
